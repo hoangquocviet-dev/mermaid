@@ -213,12 +213,13 @@ describe('usecase AST round-trip (R-PARSE-8, D475)', () => {
 const OUTLINED = /<g class="outline-[a-z]+"><path [^>]*\/><\/g>/g;
 /**
  * What stays plain under hand-drawn: markers, business marks (v12 drew them with
- * `append('path')`, never through roughjs) and an icon's glyph. Edge-label tags are sketched
- * (`label`, D630).
+ * `append('path')`, never through roughjs) and an icon's glyph (including the
+ * unknown-icon `?` fallback). Edge-label tags are sketched (`label`, D630).
  */
 const PLAIN = [
   /<path class="marker[^"]*"[^>]*\/>/g,
   /<path class="usecase-business-marker[^"]*"[^>]*\/>/g,
+  /<g class="usecase-actor-icon-symbol"[^>]*><g [^>]*><rect width="80" height="80" fill="#087ebf" stroke-width="0"\/><text [^>]*>\?<\/text><\/g><\/g>/g,
 ];
 const SHAPE = /<(rect|circle|ellipse|polygon|line|path)\b[^>]*>/;
 const count = (s: string, re: RegExp): number => s.match(re)?.length ?? 0;

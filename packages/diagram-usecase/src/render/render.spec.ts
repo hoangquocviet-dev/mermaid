@@ -121,7 +121,7 @@ describe('structure (spec #517 Renderer)', () => {
     ].map((e) => e.astId);
     expect(marked.map((e) => e['data-ast']).sort()).toEqual([...expected].sort());
     expect(marked.every((e) => e.tag === 'g' && e['data-id'] !== undefined)).toBe(true);
-    for (const t of elements(svg, 'text')) {
+    for (const t of elements(svg, 'text').filter((e) => e.class !== undefined)) {
       expect(t['data-ast']).toBeUndefined();
       expect(t['data-id']).toBeDefined();
     }
@@ -638,11 +638,39 @@ describe('icon actors (D293)', () => {
     expect(warnings.map((w) => w.code)).not.toContain('ICON_NOT_RENDERED');
   });
 
-  it('draws the frame alone, with one ICON_NOT_RENDERED, without an icons extension', async () => {
+  it('draws the unknown-icon `?` fallback in the frame, with one ICON_NOT_RENDERED, without an icons extension', async () => {
     const { svg, warnings } = await render('nightly-check/03-actor-variants');
+    expect(byClass(svg, 'usecase-actor-icon-symbol', 'g')).toHaveLength(2);
+    expect(byClass(svg, 'usecase-actor-icon-frame', 'rect')).toHaveLength(2);
+    for (const id of ['Icon', 'Fallback']) {
+      const symbol = inside(svg, 'usecase-actor-glyph', id);
+      expect(symbol).toContain('usecase-actor-icon-symbol');
+      expect(symbol).toContain('fill="#087ebf"');
+      expect(symbol).toContain('>?<');
+    }
+    expect(warnings.filter((w) => w.code === 'ICON_NOT_RENDERED')).toHaveLength(1);
+  });
+
+  it('draws the unknown-icon `?` fallback without duplicate warning when the extension returns null', async () => {
+    const icon = ((name: string) =>
+      name === 'fa:user' ? glyph : null) as RenderUsecaseOptions['icon'];
+    const { svg, warnings } = await render('nightly-check/03-actor-variants', { ...plain, icon });
+    expect(byClass(svg, 'usecase-actor-icon-symbol', 'g')).toHaveLength(2);
+    expect(inside(svg, 'usecase-actor-glyph', 'Icon')).toContain('class="glyph"');
+    const fallback = inside(svg, 'usecase-actor-glyph', 'Fallback');
+    expect(fallback).toContain('usecase-actor-icon-symbol');
+    expect(fallback).toContain('fill="#087ebf"');
+    expect(fallback).toContain('>?<');
+    expect(warnings.map((w) => w.code)).not.toContain('ICON_NOT_RENDERED');
+  });
+
+  it('leaves the frame empty and quiet while an icon pack is pending', async () => {
+    const icon = ((_name: string, _size: number, options?: { pending?: true }) =>
+      options?.pending ? 'pending' : undefined) as NonNullable<RenderUsecaseOptions['icon']>;
+    const { svg, warnings } = await render('nightly-check/03-actor-variants', { ...plain, icon });
     expect(byClass(svg, 'usecase-actor-icon-symbol', 'g')).toHaveLength(0);
     expect(byClass(svg, 'usecase-actor-icon-frame', 'rect')).toHaveLength(2);
-    expect(warnings.filter((w) => w.code === 'ICON_NOT_RENDERED')).toHaveLength(1);
+    expect(warnings.map((w) => w.code)).not.toContain('ICON_NOT_RENDERED');
   });
 });
 
